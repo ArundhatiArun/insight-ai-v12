@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Data Analyst</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">AI</div>
+      <div><div class="logo-title">AI Data Analyst</div><div class="logo-sub">MFC · Mathematics Lab</div></div>
+    </div>
+    <nav>
+      <button class="nav-item active" data-page="overview"><span>▦</span> Dataset Overview</button>
+      <button class="nav-item" data-page="quality"><span>✓</span> Data Quality</button>
+      <button class="nav-item" data-page="categorical"><span>◈</span> Categorical Analysis</button>
+      <button class="nav-item" data-page="math"><span>∑</span> Mathematics Lab</button>
+      <button class="nav-item" data-page="prediction"><span>↗</span> Prediction Studio</button>
+      <button class="nav-item" data-page="justification"><span>⌁</span> Model Justification</button>
+    </nav>
+    <div class="side-note">
+      <div class="dot"></div>
+      <span>IQR · Pearson · LASSO · Prediction</span>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">MFC3 · QST REVIEW</div>
+        <h1 id="pageTitle">Dataset Overview</h1>
+        <p id="pageSub">A visual summary of your dataset before deeper mathematical analysis.</p>
+      </div>
+      <div class="backend" id="backend"><i></i> Checking backend</div>
+    </header>
+
+    <section id="page-overview" class="page active">
+      <div class="upload-card" id="dropZone">
+        <div class="upload-icon">↑</div>
+        <div>
+          <h2>Upload your dataset</h2>
+          <p>CSV files · Cleaned, analysed and visualised in one workspace.</p>
+        </div>
+        <input type="file" id="file" accept=".csv">
+        <label for="file" class="btn primary">Choose CSV</label>
+        <div class="file-name" id="fileName">No file selected</div>
+      </div>
+
+      <div class="control-row">
+        <label>Target variable<select id="target"><option value="">Auto-select</option></select></label>
+        <label>Domain<select id="domain">
+          <option>Auto-detect</option><option>Retail / Business</option><option>Healthcare</option>
+          <option>Education</option><option>Finance</option><option>HR</option>
+          <option>Transportation</option><option>General</option>
+        </select></label>
+        <button class="btn primary analyze-btn" id="analyze">Analyse Dataset</button>
+      </div>
+      <div class="error" id="error"></div>
+
+      <div id="overviewContent" class="hidden">
+        <div class="stat-grid">
+          <div class="stat-card"><span>Rows</span><strong id="sRows">—</strong><small>records analysed</small></div>
+          <div class="stat-card"><span>Variables</span><strong id="sCols">—</strong><small id="sTypes">—</small></div>
+          <div class="stat-card"><span>Target</span><strong id="sTarget">—</strong><small>analysis target</small></div>
+          <div class="stat-card accent"><span>Detected Domain</span><strong id="sDomain">—</strong><small id="sConfidence">—</small></div>
+        </div>
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><div><h3>Dataset composition</h3><p>Numerical and categorical structure</p></div></div>
+            <canvas id="compositionChart"></canvas>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div><h3>Target distribution</h3><p id="targetCaption">Selected target</p></div></div>
+            <canvas id="distributionChart"></canvas>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><div><h3>Dataset profile</h3><p>Key information at a glance</p></div></div>
+          <div id="profileGrid" class="profile-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="page-quality" class="page">
+      <div class="page-intro"><div class="section-icon green">✓</div><div><h2>Data Quality</h2><p>Understand what was cleaned, what remains, and how the dataset changed.</p></div></div>
+      <div id="qualityContent" class="hidden">
+        <div class="quality-grid">
+          <div class="quality-card"><span>Missing cells</span><strong id="qMissing">—</strong><div class="meter"><i id="missingMeter"></i></div><small id="qMissingText">—</small></div>
+          <div class="quality-card"><span>Duplicate rows</span><strong id="qDup">—</strong><div class="meter"><i id="dupMeter"></i></div><small id="qDupText">—</small></div>
+          <div class="quality-card"><span>Rows after cleaning</span><strong id="qRows">—</strong><small>duplicates removed</small></div>
+          <div class="quality-card"><span>Missing values filled</span><strong id="qFilled">—</strong><small>median/mode imputation</small></div>
+        </div>
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><div><h3>Before vs after cleaning</h3><p>Same chart · direct visual comparison</p></div></div>
+            <canvas id="qualityChart"></canvas>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div><h3>Missing values by variable</h3><p>Columns requiring attention</p></div></div>
+            <canvas id="missingChart"></canvas>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><div><h3>Quality checklist</h3><p>Checks performed automatically</p></div></div>
+          <div id="checklist" class="checklist"></div>
+        </div>
+      </div>
+      <div class="empty-state" id="qualityEmpty">Upload and analyse a CSV from Dataset Overview to see quality checks.</div>
+    </section>
+
+    <section id="page-categorical" class="page">
+      <div class="page-intro"><div class="section-icon teal">◈</div><div><h2>Categorical Analysis</h2><p>Summarize category relationships separately; one-hot encode accepted columns for feature selection and prediction.</p></div></div>
+      <div id="categoricalContent" class="hidden">
+        <div class="stat-grid cat-stats">
+          <div class="stat-card"><span>Categorical columns</span><strong id="cCatCount">—</strong><small>detected from the CSV</small></div>
+          <div class="stat-card"><span>Encoded features</span><strong id="cEncodedCount">—</strong><small>0/1 indicators</small></div>
+          <div class="stat-card"><span>Pearson links</span><strong id="cRelationCount">—</strong><small>relationships involving categories</small></div>
+          <div class="stat-card accent"><span>Encoding status</span><strong id="cStatus">—</strong><small id="cStatusText">—</small></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><div><h3>Category structure</h3><p>Number of categories in each variable</p></div></div>
+            <div class="chart-wrap"><canvas id="categoryCountChart"></canvas></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div><h3>Most common categories</h3><p id="categoryFreqCaption">Top values</p></div></div>
+            <div class="chart-wrap"><canvas id="categoryFreqChart"></canvas></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><div><h3>Encoding map</h3><p>How original categories become numeric features</p></div></div>
+          <div id="encodingTable" class="data-table"></div>
+          <div id="encodingModelNote" class="reason-box">Accepted categories are one-hot encoded in full for LASSO/L1 selection and prediction; Pearson stays numeric-only.</div>
+        </div>
+
+        <div class="panel relation-panel">
+          <div class="panel-head"><div><h3>Categorical associations (separate)</h3><p>Categorical-to-categorical association; not Pearson.</p></div><span class="formula">0 ≤ V ≤ 1</span></div>
+          <div class="relation-note" id="pearsonBridgeNote"></div>
+          <div id="categoricalPearsonTable" class="data-table"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><div><h3>Not used in Pearson</h3><p>Skipped cases are explained instead of being silently ignored.</p></div></div>
+          <div id="encodingSkipped" class="skip-list"></div>
+        </div>
+      </div>
+      <div class="empty-state" id="categoricalEmpty">Upload and analyse a CSV to inspect categorical values.</div>
+    </section>
+
+    <section id="page-math" class="page">
+      <div class="page-intro"><div class="section-icon purple">∑</div><div><h2>Mathematics Lab</h2><p>Select a mathematical method. Its data, graph and interpretation appear here.</p></div></div>
+      <div id="mathContent" class="hidden">
+        <div class="math-layout">
+          <div class="math-menu">
+            <button class="math-btn active" data-method="iqr"><b>IQR</b><span>Outlier detection</span></button>
+            <button class="math-btn" data-method="lasso"><b>LASSO</b><span>Feature selection</span></button>
+            <button class="math-btn" data-method="pearson"><b>Pearson</b><span>Linear correlation</span></button>
+          </div>
+          <div class="math-result">
+            <div id="math-iqr" class="method-panel active">
+              <div class="method-head"><div><span class="method-kicker">01 · OUTLIER ANALYSIS</span><h2>Interquartile Range</h2><p>Detect and remove IQR outliers from continuous numerical columns; class-code columns are protected.</p></div><span class="formula">IQR = Q3 − Q1</span></div>
+              <div class="chart-wrap large"><canvas id="iqrChart"></canvas></div>
+              <div id="iqrTable" class="data-table"></div>
+            </div>
+            <div id="math-lasso" class="method-panel">
+              <div class="method-head"><div><span class="method-kicker">02 · FEATURE SELECTION</span><h2>LASSO / L1 Feature Selection</h2><p>Uses numerical and all one-hot levels from accepted categorical predictors. Continuous targets use LASSO; categorical targets use L1-logistic selection.</p></div><span class="formula">L1 penalty</span></div>
+              <div id="lassoNote" class="reason-box">The LASSO input space will be shown after analysis.</div>
+              <div class="chart-wrap large"><canvas id="lassoChart"></canvas></div>
+              <div id="lassoTable" class="data-table"></div>
+            </div>
+            <div id="math-pearson" class="method-panel">
+              <div class="method-head"><div><span class="method-kicker">03 · CORRELATION</span><h2>Pearson Correlation</h2><p>Measures linear relationships between numerical columns only.</p></div><span class="formula">−1 ≤ r ≤ +1</span></div>
+              <div class="chart-wrap large heat"><canvas id="pearsonChart"></canvas></div>
+              <div class="reason-box">Pearson uses numerical columns only. Categorical columns stay grouped in Categorical Analysis; categorical pair association is reported separately using Cramer’s V.</div><div id="pearsonTable" class="data-table"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="empty-state" id="mathEmpty">Upload and analyse a CSV to activate the Mathematics Lab.</div>
+    </section>
+
+
+    <section id="page-prediction" class="page">
+      <div class="page-intro"><div class="section-icon blue">↗</div><div><h2>Prediction Studio</h2><p>Train from your dataset, evaluate on held-out rows, then predict a new record.</p></div></div>
+      <div class="panel">
+        <div class="panel-head"><div><h3>Model setup</h3><p>Choose the outcome column. The system selects regression or classification from the target.</p></div></div>
+        <div class="control-row prediction-controls">
+          <label>Prediction target<select id="predTarget"><option value="">Use selected target</option></select></label>
+          <label>Automatically selected model<select id="predModel" disabled>
+            <option value="Gradient Boosting">Gradient Boosting (auto)</option>
+          </select></label>
+          <button class="btn primary" id="trainModel">Train & Evaluate</button>
+        </div>
+        <div class="reason-box" id="predictionStatus">Analyse a CSV first. The prediction model uses numerical and encoded categorical predictors together.</div>
+      </div>
+      <div id="predictionResults" class="hidden">
+        <div class="stat-grid">
+          <div class="stat-card"><span>Task</span><strong id="pTask">—</strong><small id="pTargetName">target</small></div>
+          <div class="stat-card"><span>Model</span><strong id="pModelName">—</strong><small>selected automatically or by you</small></div>
+          <div class="stat-card"><span>Training rows</span><strong id="pTrainRows">—</strong><small id="pTestRows">test rows</small></div>
+          <div class="stat-card accent"><span>Features used</span><strong id="pFeatureCount">—</strong><small id="pFeatureTypes">mixed data</small></div>
+        </div>
+        <div class="grid-2">
+          <div class="panel"><div class="panel-head"><div><h3>Evaluation</h3><p>Held-out test data; results depend on dataset quality and size.</p></div></div><div id="predictionMetrics" class="metric-grid"></div></div>
+          <div class="panel"><div class="panel-head"><div><h3>What entered the model?</h3><p>Original numeric columns plus transformed categories.</p></div></div><div id="predictionNotes" class="feature-list"></div></div>
+        </div>
+        <div class="panel" id="regressionResults"><div class="panel-head"><div><h3>Actual vs predicted</h3><p>Test-set predictions for numerical targets.</p></div></div><div class="chart-wrap large"><canvas id="actualPredChart"></canvas></div></div>
+        <div class="panel hidden" id="classificationResults"><div class="panel-head"><div><h3>Confusion matrix</h3><p>Rows are actual classes; columns are predicted classes.</p></div></div><div id="confusionTable" class="data-table"></div></div>
+        <div class="panel"><div class="panel-head"><div><h3>Predict a new record</h3><p>Enter values below. Categorical fields use known values when available.</p></div></div>
+          <div id="predictionFields" class="prediction-fields"></div>
+          <button class="btn primary" id="runPrediction">Predict outcome</button>
+          <div id="predictionOutput" class="prediction-output hidden"></div>
+        </div>
+        <div class="panel"><div class="panel-head"><div><h3>Features not used</h3><p>Exclusions are based on identifier-like behaviour or model/data constraints, not simply because a feature is categorical.</p></div></div><div id="predictionExcluded" class="skip-list"></div></div>
+      </div>
+      <div class="empty-state" id="predictionEmpty">Upload and analyse a dataset to activate Prediction Studio.</div>
+    </section>
+
+    <section id="page-justification" class="page">
+      <div class="page-intro"><div class="section-icon orange">⌁</div><div><h2>Model Justification</h2><p>Why this domain, target, feature selection and Gradient Boosting prediction were selected.</p></div></div>
+      <div id="justificationContent" class="hidden">
+        <div class="grid-2">
+          <div class="explain-card">
+            <span class="label">DOMAIN</span><h2 id="jDomain">—</h2><div class="confidence"><i id="domainMeter"></i></div><p id="jDomainText">—</p><div id="signals" class="chips"></div>
+          </div>
+          <div class="explain-card">
+            <span class="label">TARGET VARIABLE</span><h2 id="jTarget">—</h2><p>Target selection supports numerical outcomes for regression and categorical outcomes for classification.</p><div class="reason-box">The target is used by eligible mathematical analysis and Prediction Studio.</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><div><h3>Prediction method</h3><p>Gradient Boosting model type is selected automatically from the target.</p></div></div>
+          <div class="reason-box">Categorical target → Gradient Boosting Classifier. Continuous numerical target → Gradient Boosting Regressor. The fitted feature selector removes zeroed transformed features before test evaluation and new-record prediction.</div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><div><h3>LASSO / L1 feature treatment</h3><p>Shows which original and encoded features were retained, zeroed, or excluded with a data-based reason.</p></div></div>
+          <div class="feature-columns">
+            <div><h4>Retained predictors <span id="selectedCount">0</span></h4><div id="selectedFeatures" class="feature-list"></div></div>
+            <div><h4>Zeroed / removed by selector <span id="removedCount">0</span></h4><div id="removedFeatures" class="feature-list muted-list"></div></div>
+            <div><h4>Excluded before LASSO <span id="excludedCount">0</span></h4><div id="excludedFeatures" class="feature-list muted-list"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="empty-state" id="justEmpty">Analyse a dataset first to generate the justification.</div>
+    </section>
+  </main>
+</div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

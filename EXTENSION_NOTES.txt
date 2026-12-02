@@ -1,0 +1,24 @@
+InsightAI Prediction Studio — corrected mixed-data version
+========================================================
+
+This version extends the uploaded Flask app.
+
+- Pearson: all numerical columns plus one-hot indicators for every observed level of each usable categorical column; full valid pair table, with a compact heatmap.
+- Near-unique identifier-like categorical columns are excluded from Pearson with a reason because they mostly represent row identity, not generalizable relationships.
+- Target type is detected from the selected target every time it changes. Numeric binary/small-cardinality labels are classification; continuous numeric targets are regression; text/categorical targets are classification.
+- Gradient Boosting and SVM (RBF) remain the only algorithm choices. The corresponding regressor/classifier is selected automatically.
+- Regression training applies LASSO feature selection within the training pipeline only, preventing held-out test data from influencing feature selection. Zeroed encoded/numeric columns are removed before the estimator; a fallback retains the strongest feature if all coefficients shrink to zero.
+- Ordinary LASSO regression is not used to select features for classification targets.
+- Numerical and categorical predictors are imputed appropriately; categorical predictors are one-hot encoded in the prediction pipeline.
+- Target is excluded from predictor columns.
+- Evaluation is on a held-out test split, with regression metrics MAE/RMSE/R² and classification Accuracy/weighted F1/confusion matrix.
+
+Install:
+  py -3.13 -m pip install -r requirements.txt
+
+Run:
+  py -3.13 app.py
+Open:
+  http://127.0.0.1:5000
+
+Note: Python syntax compilation passed in the build environment. Full Flask runtime/API testing could not be completed there because Flask is not installed in that environment; install requirements.txt and test with your datasets before presenting metrics as results.
